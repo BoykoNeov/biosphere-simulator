@@ -22,6 +22,8 @@
 //!     --burn-char-share F --burn-n-lost F --food-reserve-days D                          # Step 4c
 //! cargo run --release -q -p station --example big_station -- <Step 4c's flags> //!     --marsh-area A --marsh-growth G --marsh-plant-n F --marsh-residence-days D //!     --marsh-plants-to soil|burner                                                     # Step 4d-1
 //! cargo run --release -q -p station --example big_station -- <Step 4d-1's flags> --leaching  # 4d-2
+//! cargo run --release -q -p station --example big_station -- <Step 4d-2's flags> \
+//!     --drain-to-marsh --marsh-denitrified F                                            # Step 4d-3
 //! ```
 //!
 //! `--co2-store` (Step 2a, plan §5): the big run keeps the crew's CO₂ for the plants, after CEEF
@@ -87,6 +89,11 @@
 //! Eqn 18.14 into [`SUBSOIL_N`], the roots' capture and the overflow carry the subsoil's nitrogen
 //! back to the soil and on to the plants' tank ([`PLANT_TANK_N`]), and the watering brings the
 //! tank's back.
+//!
+//! `--drain-to-marsh --marsh-denitrified F` (Step 4d-3, plan §10.15; needs Step 4d-2): the overflow
+//! below the roots sends its nitrogen to the marsh's water instead of the plants' tank, the share `F`
+//! of it to N₂ on entry (nitrate in a bed with little oxygen). The overflow's water still goes to the
+//! plants' tank: the marsh's water is not modelled. `F` is an input, with no default.
 //!
 //! `--crew N` (the attribution check): the big run with N crew, their food and water stores ×
 //! N / 4. At `N = 4a` every m² gets the 1 m² run's CO₂, so a crop per m² back at the 1 m² run's
@@ -575,6 +582,12 @@ fn with_marsh(
     (state, fast)
 }
 
+/// Step 4d-3's readout of what the bacteria need: EPA 2000 §5.2.1.4's minimum (kg COD per kg nitrate
+/// N turned to N₂), and the COD of plant matter as CH₂O, one O₂ per C (kg per mol C). Checked against
+/// the marsh plants' production, not drawn from it.
+const COD_PER_NITRATE_N: f64 = 2.3;
+const COD_KG_PER_MOL_C: f64 = 0.032;
+
 /// Step 4d-2's nitrogen dissolved in the water below the roots, and in the plants' water tank (kg N).
 const SUBSOIL_N: &str = "lab.subsoil_n";
 const PLANT_TANK_N: &str = "lab.plant_tank_n";
@@ -592,7 +605,8 @@ enum Carry {
     /// the plants' tank brings the tank's nitrogen, split as the water splits.
     Down,
     /// Water from below the roots, to the root zone (the roots' capture) or the plants' tank (the
-    /// overflow): the subsoil's nitrogen at its concentration.
+    /// overflow): the subsoil's nitrogen at its concentration. With Step 4d-3 the overflow's goes
+    /// to the marsh instead ([`CarriesNitrogen::denitrified`]).
     Subsoil,
     /// The plants' tank to the crew's recycler: the tank's nitrogen to the urine tank (the
     /// recycler's brine — a reading).
@@ -607,6 +621,9 @@ struct CarriesNitrogen {
     inner: Box<dyn Flow>,
     carry: Carry,
     soil: SolutionUptake,
+    /// Step 4d-3: the overflow's nitrogen goes to [`MARSH_N`], this share of it to [`N2_GAS`] on
+    /// entry. `None`: to [`PLANT_TANK_N`] with its water (Step 4d-2).
+    denitrified: Option<f64>,
 }
 
 /// `n` × the share `out` of `held` moved, 0 when nothing is held or moved.
@@ -682,7 +699,15 @@ impl Flow for CarriesNitrogen {
                 if out > 0.0 && up + tank > 0.0 {
                     add(&mut n, SUBSOIL_N, -out);
                     add(&mut n, SOIL_N, out * up / (up + tank));
-                    add(&mut n, PLANT_TANK_N, out * tank / (up + tank));
+                    let overflow = out * tank / (up + tank);
+                    match self.denitrified {
+                        None => add(&mut n, PLANT_TANK_N, overflow),
+                        Some(f) => {
+                            let gas = overflow * f;
+                            add(&mut n, N2_GAS, gas);
+                            add(&mut n, MARSH_N, overflow - gas);
+                        }
+                    }
                 }
             }
             Carry::TankDrain => {
@@ -708,13 +733,15 @@ impl Flow for CarriesNitrogen {
 /// The station with Step 4d-2's [`SUBSOIL_N`] and [`PLANT_TANK_N`] (both empty at the start), and
 /// every flow that moves water into, out of or below the root zone wrapped in [`CarriesNitrogen`]:
 /// the watering, the crew store's top-up and the drainage ([`Carry::Down`]), the roots' capture and
-/// the overflow ([`Carry::Subsoil`]), the tank's drain ([`Carry::TankDrain`]). Each of the watering,
+/// the overflow ([`Carry::Subsoil`]), the tank's drain ([`Carry::TankDrain`]). With `denitrified`
+/// (Step 4d-3) the overflow's nitrogen goes to the marsh. Each of the watering,
 /// the capture and the overflow must be found once — a build that lost one would lose its nitrogen.
 fn with_leaching(
     sc: &SealedStationScenario,
     state: State,
     bio: Registry,
     fast: Registry,
+    denitrified: Option<f64>,
 ) -> (State, Registry, Registry) {
     let mut stocks = state.stocks.clone();
     for id in [SUBSOIL_N, PLANT_TANK_N] {
@@ -739,6 +766,7 @@ fn with_leaching(
                     inner: f,
                     carry,
                     soil: SolutionUptake::new(sc),
+                    denitrified,
                 })
             })
             .collect();
@@ -1627,9 +1655,9 @@ struct Cycle {
     marsh_out: f64,
     marsh_c: f64,
     marsh_end: f64,
-    /// Step 4d-2 over the cycle: [`Minutes::leach`]'s six sums (kg N), and the nitrogen below the
+    /// Step 4d-2 over the cycle: [`Minutes::leach`]'s seven sums (kg N), and the nitrogen below the
     /// roots and in the plants' tank at the end.
-    leach: [f64; 6],
+    leach: [f64; 7],
     subsoil_n_end: f64,
     plant_tank_n_end: f64,
 }
@@ -1700,8 +1728,9 @@ struct Minutes {
     marsh_out: Vec<f64>,
     /// Step 4d-2, per day (kg N): leached past the roots, taken back up by the roots' capture, sent
     /// by the overflow to the plants' tank, watered back from the tank, drained from the tank to the
-    /// urine tank, and the soil solution's net change from all of them.
-    leach: Vec<[f64; 6]>,
+    /// urine tank, and the soil solution's net change from all of them. With Step 4d-3 the overflow's
+    /// third sum goes to the marsh; the last is its share turned to N₂ there.
+    leach: Vec<[f64; 7]>,
     /// Every flow's legs on the water stocks ([`WATER_STOCKS`]), summed over the run (kg).
     water: std::collections::BTreeMap<(String, &'static str), f64>,
 }
@@ -1742,6 +1771,8 @@ struct Options {
     marsh: Option<MarshOpts>,
     /// Step 4d-2: the drained water carries its nitrogen ([`with_leaching`]); needs `marsh`.
     leaching: bool,
+    /// Step 4d-3: the overflow's nitrogen to the marsh, this share to N₂; needs `leaching`.
+    drain_to_marsh: Option<f64>,
 }
 
 impl Options {
@@ -1763,6 +1794,7 @@ impl Options {
             burn: self.burn,
             marsh: self.marsh,
             leaching: self.leaching,
+            drain_to_marsh: self.drain_to_marsh,
         }
     }
 }
@@ -1781,6 +1813,7 @@ fn run(a: f64, crew: Option<f64>, days: usize, opts: Options) -> Run {
         burn,
         marsh,
         leaching,
+        drain_to_marsh,
     } = opts;
     assert!(
         fertilizer.is_none() || tanks.is_some(),
@@ -1799,6 +1832,10 @@ fn run(a: f64, crew: Option<f64>, days: usize, opts: Options) -> Run {
         "Step 4d-1 builds on Step 4c's burner"
     );
     assert!(!leaching || marsh.is_some(), "Step 4d-2 builds on Step 4d-1's marsh");
+    assert!(
+        drain_to_marsh.is_none() || leaching,
+        "Step 4d-3 builds on Step 4d-2's drained nitrogen"
+    );
     let (mut sc, thermal) = (sized(a), outside_heat(a));
     if let Some(n) = crew {
         let k = n / sc.cabin.crew_count;
@@ -1864,7 +1901,7 @@ fn run(a: f64, crew: Option<f64>, days: usize, opts: Options) -> Run {
         bio
     };
     let (state, bio, fast) = if leaching {
-        with_leaching(&sc, state, bio, fast)
+        with_leaching(&sc, state, bio, fast, drain_to_marsh)
     } else {
         (state, bio, fast)
     };
@@ -1925,7 +1962,7 @@ fn run(a: f64, crew: Option<f64>, days: usize, opts: Options) -> Run {
         marsh_c: vec![0.0; days],
         marsh_n: vec![0.0; days],
         marsh_out: vec![0.0; days],
-        leach: vec![[0.0; 6]; days],
+        leach: vec![[0.0; 7]; days],
         ..Minutes::default()
     };
     let nitro = sc.plant_params().nitro;
@@ -1991,7 +2028,9 @@ fn run(a: f64, crew: Option<f64>, days: usize, opts: Options) -> Run {
                     ROOT_ZONE_CAPTURE | SUBSOIL_OVERFLOW if leaching && day < days => {
                         let l = &mut m.leach[day];
                         l[1] += leg(&res, SOIL_N);
-                        l[2] += leg(&res, PLANT_TANK_N);
+                        let gas = leg(&res, N2_GAS);
+                        l[2] += leg(&res, PLANT_TANK_N) + leg(&res, MARSH_N) + gas;
+                        l[6] += gas;
                         l[5] += leg(&res, SOIL_N);
                     }
                     _ => {}
@@ -2289,7 +2328,7 @@ fn run(a: f64, crew: Option<f64>, days: usize, opts: Options) -> Run {
                 marsh_n: m.marsh_n[w[0]..w[1]].iter().sum(),
                 marsh_out: m.marsh_out[w[0]..w[1]].iter().sum(),
                 marsh_end: amount(e, MARSH_N),
-                leach: m.leach[w[0]..w[1]].iter().fold([0.0; 6], |mut t, d| {
+                leach: m.leach[w[0]..w[1]].iter().fold([0.0; 7], |mut t, d| {
                     for (x, y) in t.iter_mut().zip(d) {
                         *x += y;
                     }
@@ -2331,6 +2370,11 @@ fn report(r: &Run) {
         r.crew,
         r.days,
         match (o.co2_store, o.food_loop) {
+            (_, true) if o.drain_to_marsh.is_some() => {
+                ", CO₂ STORE + FOOD LOOP + NITROGEN + REAL SOIL + FEED THE CREW + GAS TANKS + TOP-UP \
+                 WITH FERTILIZER + URINE AT ANY TIME + WASTES BURNED + URINE MARSH + LEACHING + \
+                 DRAINAGE TO THE MARSH"
+            }
             (_, true) if o.leaching => {
                 ", CO₂ STORE + FOOD LOOP + NITROGEN + REAL SOIL + FEED THE CREW + GAS TANKS + TOP-UP \
                  WITH FERTILIZER + URINE AT ANY TIME + WASTES BURNED + URINE MARSH + LEACHING"
@@ -2437,7 +2481,7 @@ fn report(r: &Run) {
                 c.straw_booked.1,
                 c.feces_n,
                 c.food_burned_n_booked,
-                c.n_to_gas,
+                c.n_to_gas - c.leach[6],
                 c.n_caught,
                 b.char_share,
                 b.n_lost
@@ -2519,6 +2563,19 @@ fn report(r: &Run) {
                     c.subsoil_n_end,
                     c.plant_tank_n_end
                 );
+                if let Some(f) = o.drain_to_marsh {
+                    println!(
+                        "           drained water to the marsh: the overflow's {:.3} kg N went to the marsh, \
+                         NOT the plants' tank; {:.3} kg to N₂ there (share {f}), {:.3} kg into its \
+                         water; the N₂ takes {:.3} kg of COD at EPA \
+                         2000's 2.3 g per g nitrate N, the marsh plants made {:.1} kg (32 g per mol C)",
+                        c.leach[2],
+                        c.leach[6],
+                        c.leach[2] - c.leach[6],
+                        COD_PER_NITRATE_N * c.leach[6],
+                        COD_KG_PER_MOL_C * c.marsh_c
+                    );
+                }
             } else {
                 println!(
                     "           soil solution N {:.2} → {:.2} g/m² (lowest {:.2}): dosed {:+.3} kg, roots took \
@@ -2676,7 +2733,7 @@ fn report(r: &Run) {
             );
         }
         if o.leaching {
-            let t = r.cycles.iter().fold([0.0; 6], |mut t, c| {
+            let t = r.cycles.iter().fold([0.0; 7], |mut t, c| {
                 for (x, y) in t.iter_mut().zip(c.leach) {
                     *x += y;
                 }
@@ -2697,6 +2754,15 @@ fn report(r: &Run) {
                 amount(s, PLANT_TANK_N),
                 amount(e, PLANT_TANK_N)
             );
+            if let Some(f) = o.drain_to_marsh {
+                println!(
+                    "  drained water to the marsh over the run (kg N): the overflow's {:.3} went to the \
+                     marsh, NOT the plants' tank; {:.3} to N₂ there (share {f}), {:.3} into its water",
+                    t[2],
+                    t[6],
+                    t[2] - t[6]
+                );
+            }
         }
         if o.burn.is_some() {
             let (in_c, back) = r.cycles.iter().fold((0.0, 0.0), |(x, y), c| {
@@ -2710,7 +2776,7 @@ fn report(r: &Run) {
                  {:.1}; N₂ {:.3} kg; food burned {:.1} mol C",
                 amount(e, CHAR),
                 amount(e, BURNER_FEED),
-                amount(e, N2_GAS),
+                amount(e, N2_GAS) - r.cycles.iter().map(|c| c.leach[6]).sum::<f64>(),
                 r.cycles.iter().map(|c| c.food_burned_booked).sum::<f64>()
             );
             if o.burn.is_some_and(|b| b.co2_leak.is_some()) {
@@ -2907,6 +2973,15 @@ fn main() {
             o
         }),
         leaching: flag("--leaching"),
+        drain_to_marsh: match (flag("--drain-to-marsh"), arg("--marsh-denitrified")) {
+            (true, Some(x)) => {
+                let f: f64 = x.parse().expect("--marsh-denitrified F");
+                assert!((0.0..=1.0).contains(&f), "--marsh-denitrified F: 0 to 1");
+                Some(f)
+            }
+            (false, None) => None,
+            _ => panic!("Step 4d-3 takes both: --drain-to-marsh --marsh-denitrified F (no default)"),
+        },
     };
     // Step 3c's farm (plan §9): 700 m², the round area above the 658 m² that feeds four crew.
     let default_area = if opts.closed().feed_crew { 700.0 } else { 200.0 };

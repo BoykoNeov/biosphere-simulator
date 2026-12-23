@@ -1661,3 +1661,33 @@ through the marsh" carries nothing unless the build names a stream. The candidat
 7 000 kg held at a 4-day residence; (c) a lower drain level on the plants' tank, so the existing drain path
 (to the recycler, built and unexercised) runs and its water goes via the marsh. Each is a different station;
 the denitrified share F then sets what is lost. Ask before building.
+
+**The user's choice (2026-12-23): (a)** — the subsoil's overflow goes to the marsh.
+
+## 10.15 Step 4d-3 — the drained water through the marsh: the build, and predictions (written before the runs)
+
+**The build (`--drain-to-marsh --marsh-denitrified F`, needs `--leaching`).** The overflow below the roots
+(`biosphere.subsoil_overflow`, already wrapped in 4d-2) sends its nitrogen to the marsh's water instead of the
+plants' tank; the share `F` of it goes to N₂ on entry, in the same step. `F` is run at both ends of Gersberg et
+al. 1983 as quoted by EPA 2000 (§10.11): **0.3** without added plant matter, **0.8** with. The marsh itself is
+4d-1's, unchanged: the rest of the nitrogen joins its water, its plants take what they already take, and its
+outflow goes to the urine tank.
+- **The overflow's water still goes to the plants' tank** (the marsh's water is not modelled), so that tank
+  now holds water with no nitrogen in it.
+- **Paths still not exercised**: the drainage below the roots, the crew-store top-up and the tank's drain to
+  the recycler. (a) uses none of them; their nitrogen legs stay built and untested.
+- **Readout, not drawn**: the organic matter the bacteria need (2.3 g COD per g nitrate N) against what the
+  marsh plants make (32 g COD per mol C, plant matter as CH₂O).
+
+**Predictions, against the 4d-2 run (`--leaching`, no `--drain-to-marsh`).** Scale: that run's overflow carried
+7.757 kg N in 3000 days, 0.31–0.45 kg a crop, and the watering brought it straight back to the soil.
+- **D1 — nitrogen into the marsh**: **0.28–0.45 kg a crop, 6.5–7.8 kg over the run**, a little under 4d-2's
+  overflow, since the soil no longer gets the tank's nitrogen back.
+- **D2 — to N₂**: `F` of it: **2.0–2.4 kg over the run at 0.3, 5.2–6.3 kg at 0.8**.
+- **D3 — fertilizer**: the N₂ must be bought back, less what the soil's surplus and the emptied plants' tank
+  pay: **60–110 % of D2** over the run (+1.2 to +2.6 kg at 0.3; +3.1 to +6.9 kg at 0.8).
+- **D4 — the marsh**: its plants already grow at their full rate, so uptake stays 4.20 kg a crop; its water
+  holds ~92 g + 2–10 g; what is not lost reaches the urine tank.
+- **D5 — nothing else moves**: CO₂ tank low within ±50 mol, grain nitrogen 87 %, rationed (0, 0), the burner's
+  N₂ within ±0.1 kg, the plants' tank nitrogen exactly 0, the books close every step.
+- **D6 — organic matter is no limit**: the bacteria need **under 1 %** of the marsh plants' COD.
