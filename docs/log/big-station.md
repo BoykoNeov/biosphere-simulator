@@ -155,3 +155,10 @@ for a whole ecosystem, bigger than biosphere-2"*. A plan; nothing built, no valu
   < 0.05; cause unmeasured); a two-crop rhythm already in the crop and soil shows in the fertilizer. The
   three exit paths are built but carried nothing — at 700 m² no water leaves the farm's loop, so which
   water goes to the marsh in 4d-3 is the user's call, not yet asked.
+* **Step 4d-3 MEASURED 2026-12-23** (plan §10.15, §10.16; the user chose the subsoil's overflow).
+  `--drain-to-marsh --marsh-denitrified F`: the overflow's nitrogen goes to the marsh, the share F to N₂
+  (0.3 and 0.8, Gersberg via EPA 2000; 0 as a control). Of 7.533 kg over 3000 days, 2.260 / 6.026 kg to N₂,
+  bought back as +2.130 / +5.741 kg fertilizer: a permanent leak of 0.1–0.3 kg a crop where 4d-2's loop lost
+  nothing. Harvest and carbon identical. D4's marsh water WRONG (up to +72 g at crop ends against +2–10):
+  the overflow's nitrogen comes in a pulse near the crop's end (inferred), likely 4d-2's L2 miss too. The
+  model gives the marsh no water-cleaning to set against the cost; whether to keep it is the user's call.

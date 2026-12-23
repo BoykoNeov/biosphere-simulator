@@ -1691,3 +1691,54 @@ outflow goes to the urine tank.
 - **D5 — nothing else moves**: CO₂ tank low within ±50 mol, grain nitrogen 87 %, rationed (0, 0), the burner's
   N₂ within ±0.1 kg, the plants' tank nitrogen exactly 0, the books close every step.
 - **D6 — organic matter is no limit**: the bacteria need **under 1 %** of the marsh plants' COD.
+
+## 10.16 Step 4d-3 — MEASURED: the drained water through the marsh only costs nitrogen
+
+**Runs** (3000 days, §10.14's command; the outputs are not in git; the commands reproduce them):
+4d-2 as it was (`--leaching`), and with `--drain-to-marsh --marsh-denitrified` **0.3**, **0.8** and **0** (a
+control: the nitrogen re-routed, none lost). The 4d-2 run reproduces §10.14's figures, and the new build with
+the flags off is byte-identical to the old one over the full 3000 days.
+
+| over the run (kg N) | 4d-2 | F = 0 | F = 0.3 | F = 0.8 |
+|---|---|---|---|---|
+| overflow's nitrogen (→ plants' tank in 4d-2, → marsh after) | 7.757 | 7.533 | 7.533 | 7.533 |
+| turned to N₂ in the marsh | — | 0 | 2.260 | 6.026 |
+| fertilizer used | 48.277 | 48.240 | 50.407 | 54.018 |
+| extra fertilizer against 4d-2 | — | −0.037 | **+2.130** | **+5.741** |
+| extra per crop, crops 1–20 | — | −0.05 to +0.05 | 0.07–0.16 | 0.24–0.34 |
+| soil solution / urine tank at the end | 5.047 / 3.273 | 4.805 / 3.583 | 4.805 / 3.490 | 4.805 / 3.335 |
+| marsh water at a crop's end, crops 1–20 (g) | 91.5–92.0 | 108–195 | 103–164 | 95–112 |
+
+Harvests, the CO₂ tank's low (994.2 mol), the burner's N₂ (27.329 kg) and rationing (0, 0) are the same in all four.
+
+**The balance (F = 0.8 − 4d-2):** N₂ 6.026 = fertilizer 5.741 + a lower soil solution 0.242 + less below the
+roots 0.031 + the emptied plants' tank 0.075 − a fuller urine tank 0.062 (6.027). F = 0.3: 2.260 against 2.261.
+
+**The predictions:**
+- **D1 — into the marsh: HELD.** 0.30–0.44 kg a crop, 7.533 kg in all.
+- **D2 — to N₂: HELD.** 2.260 and 6.026 kg.
+- **D3 — fertilizer 60–110 % of D2: HELD.** 94 % and 95 %; against the F = 0 control, 96 % at both.
+- **D4 — the marsh: HALF HELD.** Uptake is the same 4.196 kg a crop and the rest reaches the urine tank. **Its water
+  was WRONG**: +2 to +10 g predicted, +11 to +72 g (F = 0.3) and +3 to +21 g (F = 0.8) at crop ends.
+- **D5 — nothing else moves: HELD.** The plants' tank holds exactly 0; the roots' reach caps uptake a few
+  steps more (crop 9: 26 → 30, crop 16: 29 → 33), with no change in the harvest.
+- **D6 — organic matter is no limit: HELD.** At most 0.8 kg COD a crop needed, 136 kg made (0.6 %).
+
+**What D4's miss says.** It is the same miss as 4d-2's L2: a run average compared with a crop-end reading. At F = 0
+the marsh holds up to ~100 g above its 91.5 g at a crop's end; at a 4-day residence that is ~25 g/day arriving,
+against a run average of 2.5 g/day. So the overflow's nitrogen comes in a **pulse near the crop's end**, which
+supports §10.14's unconfirmed candidate (the overflow going on while the ripe crop stops drinking). Inferred
+from the stocks; the daily flow was not printed. Crop-end readings are not averages — predict them separately.
+
+**The share F touches only two stocks.** Soil solution, leaching and capture are identical at 0, 0.3 and 0.8: the
+dose holds the soil at its level whether the nitrogen comes as urine or as fertilizer, so what the marsh loses
+is bought, nearly one for one, in every crop.
+
+**Not exercised**: the drainage below the roots, the crew-store top-up, the plants' tank drain (§10.15).
+
+**In plain words.** Sending the drained water through the marsh turns a loop that lost nothing into a permanent
+leak of 0.1–0.3 kg of nitrogen a crop, up to ~18 % more fertilizer in a crop. In this model it buys nothing back:
+nothing the marsh might clean out of the water is modelled. The urine marsh with its plants sent to the soil
+(4d-1) plus the drained water returned straight to the plants (4d-2) is the better station of those measured.
+
+**The user's call, open:** keep the drained water out of the marsh (recommended), or keep it in at a chosen F.
