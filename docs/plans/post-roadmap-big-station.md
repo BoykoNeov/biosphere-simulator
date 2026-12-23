@@ -1741,4 +1741,19 @@ leak of 0.1–0.3 kg of nitrogen a crop, up to ~18 % more fertilizer in a crop. 
 nothing the marsh might clean out of the water is modelled. The urine marsh with its plants sent to the soil
 (4d-1) plus the drained water returned straight to the plants (4d-2) is the better station of those measured.
 
-**The user's call, open:** keep the drained water out of the marsh (recommended), or keep it in at a chosen F.
+**The user's answer (2026-12-23)**, asked whether to keep the drained water out of the marsh and whether to take
+the CO₂ margin next: *"Water should cycle and spread, be redistributed, with storage tanks available. But work
+will continue in a next session"*.
+
+## 10.17 Where the next session starts (nothing planned or built yet)
+
+- **The direction is the user's: water that cycles, is spread and redistributed, with storage tanks.** It names
+  no form. What exists to build on: one plants' tank (14 632 kg at the 4d-2 run's end; its drain to the crew's
+  recycler waits for 72 294 kg and has never run), the crew's store, the subsoil's overflow (97 kg/day) and the
+  watering (1 748 kg/day). Spray watering / rain was already approved for a later step (§9).
+- **To settle with the user before building**: which places the water is spread between (one farm bed today);
+  which tanks, and what each is for; whether the marsh is one of the stops. The last matters because every
+  pass of drained water through it loses nitrogen (§10.16) — the answer did not say yes or no to it.
+- **Three water paths are built with nitrogen legs and never exercised** (§10.15): a redistribution step is the
+  natural place to run them.
+- **Not answered: the CO₂ margin.** The tank's low is 994 mol on day 2939 and falls each crop, mostly to char.

@@ -161,4 +161,5 @@ for a whole ecosystem, bigger than biosphere-2"*. A plan; nothing built, no valu
   bought back as +2.130 / +5.741 kg fertilizer: a permanent leak of 0.1–0.3 kg a crop where 4d-2's loop lost
   nothing. Harvest and carbon identical. D4's marsh water WRONG (up to +72 g at crop ends against +2–10):
   the overflow's nitrogen comes in a pulse near the crop's end (inferred), likely 4d-2's L2 miss too. The
-  model gives the marsh no water-cleaning to set against the cost; whether to keep it is the user's call.
+  model gives the marsh no water-cleaning to set against the cost; the user's answer: *"Water
+  should cycle and spread, be redistributed, with storage tanks available"*, for a next session (plan §10.17).
